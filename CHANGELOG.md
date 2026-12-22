@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+- Upgrade dependencies, including `trud` 1.0.123, which no longer brings in a vulnerable version of Bouncy Castle
+
 ## [v2.0.237] - 2026-10-30
 
 - Fix `:uk.gov.ons.nhspd/PCT_ORG`: nil outside England, Wales and the Isle of Man, where NHSPD's PCT is not an ODS code, and nil when ODS has no such organisation; `:uk.gov.ons.nhspd/CTRY` is now resolved from a postcode
