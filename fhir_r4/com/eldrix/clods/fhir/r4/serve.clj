@@ -8,11 +8,14 @@
            (ca.uhn.fhir.context FhirContext)
            (org.hl7.fhir.r4.model Organization IdType Address Identifier)
            (ca.uhn.fhir.rest.annotation Read IdParam Search RequiredParam OptionalParam)
-           (org.eclipse.jetty.servlet ServletContextHandler ServletHolder)
+           (java.util EnumSet)
+           (org.eclipse.jetty.ee11.servlet FilterHolder ServletContextHandler ServletHolder)
+           (org.eclipse.jetty.http UriCompliance)
            (ca.uhn.fhir.rest.server.interceptor ResponseHighlighterInterceptor)
-           (org.eclipse.jetty.server Server ServerConnector)
+           (org.eclipse.jetty.server ConnectionFactory HttpConfiguration HttpConnectionFactory Server ServerConnector)
            (com.eldrix.clods.core ODS)
-           (javax.servlet Servlet)
+           (jakarta.servlet DispatcherType Filter Servlet)
+           (jakarta.servlet.http HttpServletResponse HttpServletResponseWrapper)
            (ca.uhn.fhir.rest.server.exceptions ResourceNotFoundException)
            (ca.uhn.fhir.rest.param InternalCodingDt)))
 
@@ -89,14 +92,37 @@
       (println (seq (.getResourceProviders this)))
       (.registerInterceptor this (ResponseHighlighterInterceptor.)))))
 
+(def uri-compliance
+  "An organisation can be read by `system|code`. Clients may send the '|'
+  unencoded, and the system may be a URL containing encoded path separators;
+  Jetty rejects both by default."
+  (UriCompliance/from "DEFAULT,AMBIGUOUS_PATH_SEPARATOR,ILLEGAL_PATH_CHARACTERS"))
+
+(defn ^Filter make-header-filter
+  "Create a filter that hides the headers that Jetty itself adds. When HAPI
+  reports an error, it resets the response and adds back every header it could
+  see, but Jetty keeps its own, so they would be sent twice."
+  []
+  (reify Filter
+    (doFilter [_ request response chain]
+      (.doFilter chain request
+                 (proxy [HttpServletResponseWrapper] [response]
+                   (getHeaderNames []
+                     (remove #{"Date" "Server"} (.getHeaderNames ^HttpServletResponse response))))))))
+
 (defn ^Server make-server [^ODS ods {:keys [port]}]
   (let [servlet-holder (ServletHolder. (make-r4-servlet ods))
         handler (doto (ServletContextHandler. ServletContextHandler/SESSIONS)
                   (.setContextPath "/")
-                  (.addServlet servlet-holder "/fhir/*"))
+                  (.addFilter (FilterHolder. (make-header-filter)) "/fhir/*" (EnumSet/of DispatcherType/REQUEST))
+                  (.addServlet servlet-holder "/fhir/*")
+                  (-> .getServletHandler (.setDecodeAmbiguousURIs true)))
         server (doto (Server.)
                  (.setHandler handler))
-        connector (doto (ServerConnector. server)
+        http-config (doto (HttpConfiguration.)
+                      (.setUriCompliance uri-compliance))
+        ^"[Lorg.eclipse.jetty.server.ConnectionFactory;" factories (into-array ConnectionFactory [(HttpConnectionFactory. http-config)])
+        connector (doto (ServerConnector. server factories)
                     (.setPort (or port 8080)))]
     (.addConnector server connector)
     server))

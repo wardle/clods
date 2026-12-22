@@ -30,43 +30,53 @@
            {:extra-deps {com.wsscode/pathom-viz-connector {:mvn/version "2022.02.14"}}}
 
            :install
-           {:extra-deps {org.clojure/tools.cli          {:mvn/version "1.1.230"}
-                         ch.qos.logback/logback-classic {:mvn/version "1.5.18"}}
+           {:extra-deps {org.clojure/tools.cli          {:mvn/version "1.4.256"}
+                         ch.qos.logback/logback-classic {:mvn/version "1.6.10"}}
             :main-opts  ["-m" "com.eldrix.clods.install"]}
 
            :nhspd
-           {:extra-deps {ch.qos.logback/logback-classic {:mvn/version "1.5.18"}}
+           {:extra-deps {ch.qos.logback/logback-classic {:mvn/version "1.6.10"}}
             :main-opts  ["-m" "com.eldrix.clods.nhspd"]}
 
            :serve
            {:extra-paths ["serve"]
-            :extra-deps  {org.clojure/data.json          {:mvn/version "2.5.1"}
-                          io.pedestal/pedestal.service   {:mvn/version "0.7.2"}
-                          io.pedestal/pedestal.jetty     {:mvn/version "0.7.2"}
-                          ch.qos.logback/logback-classic {:mvn/version "1.5.18"}}
+            :extra-deps  {org.clojure/data.json              {:mvn/version "2.5.2"}
+                          io.pedestal/pedestal.service       {:mvn/version "1.0.0"}
+                          io.pedestal/pedestal.jetty         {:mvn/version "1.0.0"}
+                          ;; pedestal 1.0.0 brings 1.63.0, which has GHSA-ccrj-gw8r-854m
+                          io.opentelemetry/opentelemetry-api {:mvn/version "1.69.1"}
+                          ch.qos.logback/logback-classic     {:mvn/version "1.6.10"}}
             :main-opts   ["-m" "com.eldrix.clods.serve"]}
 
            :fhir-r4
            {:extra-paths ["fhir_r4"]
-            :extra-deps  {ca.uhn.hapi.fhir/hapi-fhir-base          {:mvn/version "8.2.1"}
-                          ca.uhn.hapi.fhir/hapi-fhir-server        {:mvn/version "8.2.1"}
-                          ca.uhn.hapi.fhir/hapi-fhir-structures-r4 {:mvn/version "8.2.1"}
-                          ch.qos.logback/logback-classic           {:mvn/version "1.5.18"}
-                          io.pedestal/pedestal.jetty               {:mvn/version "0.7.2"}
-                          javax.servlet/javax.servlet-api          {:mvn/version "4.0.1"}}
+            :extra-deps  {ca.uhn.hapi.fhir/hapi-fhir-base           {:mvn/version "9.0.1"}
+                          ca.uhn.hapi.fhir/hapi-fhir-server         {:mvn/version "9.0.1"}
+                          ca.uhn.hapi.fhir/hapi-fhir-structures-r4  {:mvn/version "9.0.1"}
+                          ch.qos.logback/logback-classic            {:mvn/version "1.6.10"}
+                          org.eclipse.jetty.ee11/jetty-ee11-servlet {:mvn/version "12.1.16"}
+                          ;; hapi-fhir 9.0.1 brings 1.62.0, which has GHSA-ccrj-gw8r-854m
+                          io.opentelemetry/opentelemetry-api        {:mvn/version "1.69.1"}
+                          ;; hapi-fhir needs jena to write turtle, but no longer brings it
+                          org.apache.jena/jena-arq                  {:mvn/version "5.6.0"}
+                          ;; jena 5.6.0 brings 0.22.0, which has GHSA-6h9h-5c4r-fqgf and others; its
+                          ;; HTTP client is unused, and is excluded because it is vulnerable too
+                          org.apache.thrift/libthrift               {:mvn/version "0.25.0"
+                                                                     :exclusions  [org.apache.httpcomponents.client5/httpclient5
+                                                                                   org.apache.httpcomponents.core5/httpcore5]}}
             :main-opts   ["-m" "com.eldrix.clods.fhir.r4.serve"]}
 
            :dev
            {:extra-paths ["serve" "test/src" "test/resources"]
-            :extra-deps  {ca.uhn.hapi.fhir/hapi-fhir-base          {:mvn/version "8.2.1"}
-                          ca.uhn.hapi.fhir/hapi-fhir-server        {:mvn/version "8.2.1"}
-                          ca.uhn.hapi.fhir/hapi-fhir-structures-r4 {:mvn/version "8.2.1"}
-                          org.clojure/tools.cli                    {:mvn/version "1.1.230"}
+            :extra-deps  {ca.uhn.hapi.fhir/hapi-fhir-base          {:mvn/version "9.0.1"}
+                          ca.uhn.hapi.fhir/hapi-fhir-server        {:mvn/version "9.0.1"}
+                          ca.uhn.hapi.fhir/hapi-fhir-structures-r4 {:mvn/version "9.0.1"}
+                          org.clojure/tools.cli                    {:mvn/version "1.4.256"}
                           com.wsscode/pathom3                      {:mvn/version "2025.01.16-alpha"}}}
 
            :test
            {:extra-paths ["test/src" "test/resources"]
-            :extra-deps  {ch.qos.logback/logback-classic {:mvn/version "1.5.18"}
+            :extra-deps  {ch.qos.logback/logback-classic {:mvn/version "1.6.10"}
                           com.cognitect/test-runner      {:git/url "https://github.com/cognitect-labs/test-runner.git"
                                                           :sha     "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}
                           com.wsscode/pathom3            {:mvn/version "2025.01.16-alpha"}}
@@ -78,7 +88,7 @@
             :main-opts   ["-m" "com.eldrix.clods.benchmark"]}
 
            :log
-           {:extra-deps {ch.qos.logback/logback-classic {:mvn/version "1.5.18"}}}
+           {:extra-deps {ch.qos.logback/logback-classic {:mvn/version "1.6.10"}}}
 
            :outdated
            {:extra-deps {com.github.liquidz/antq {:mvn/version "RELEASE"}}

@@ -3,13 +3,19 @@
   (:gen-class)
   (:require [clojure.data.json :as json]
             [clojure.tools.logging.readable :as log]
-            [io.pedestal.http :as http]
+            [io.pedestal.connector :as conn]
             [io.pedestal.http.content-negotiation :as conneg]
+            [io.pedestal.http.jetty :as jetty]
+            [io.pedestal.http.ring-middlewares :as ring-middlewares]
             [io.pedestal.http.route :as route]
-            [io.pedestal.interceptor :as intc]
+            [io.pedestal.http.secure-headers :as secure-headers]
+            [io.pedestal.http.tracing :as tracing]
+            [io.pedestal.service.interceptors :as interceptors]
             [com.eldrix.clods.core :as clods])
   (:import (java.time LocalDate)
-           (java.time.format DateTimeFormatter)))
+           (java.time.format DateTimeFormatter)
+           (org.eclipse.jetty.http UriCompliance)
+           (org.eclipse.jetty.server HttpConfiguration)))
 
 (defn response [status body & {:as headers}]
   {:status  status
@@ -123,10 +129,9 @@
 
 (def common-interceptors [coerce-body content-neg-intc entity-render])
 (def routes
-  (route/expand-routes
-    #{["/ods/v1/search" :get (conj common-interceptors search-org)]
-      ["/ods/v1/organisation/:org-id" :get (conj common-interceptors get-org)]
-      ["/ods/v1/postcode/:postcode" :get (conj common-interceptors get-postcode)]}))
+  #{["/ods/v1/search" :get (conj common-interceptors search-org)]
+    ["/ods/v1/organisation/:org-id" :get (conj common-interceptors get-org)]
+    ["/ods/v1/postcode/:postcode" :get (conj common-interceptors get-postcode)]})
 
 (defn inject-svc
   "A simple interceptor to inject clods service 'svc' into the context."
@@ -134,33 +139,47 @@
   {:name  ::inject-svc
    :enter (fn [context] (update context :request assoc ::service svc))})
 
-(def service-map
-  {::http/routes routes
-   ::http/type   :jetty
-   ::http/port   8082})
+(defn make-http-configuration
+  "Pedestal's configuration, except that a path containing an encoded '/' or
+  '%', or an unencoded character that ought to be encoded, reaches the routes,
+  so that searching for free text such as 'N/A' is a 404 and not a 400."
+  ^HttpConfiguration []
+  (doto (HttpConfiguration.)
+    (.setSendServerVersion false)
+    (.setUriCompliance (UriCompliance/from "DEFAULT,AMBIGUOUS_PATH_SEPARATOR,AMBIGUOUS_PATH_ENCODING,ILLEGAL_PATH_CHARACTERS"))))
 
-(defn make-service-map [svc port join?]
-  (-> service-map
-      (assoc ::http/port port)
-      (assoc ::http/join? join?)
-      (http/default-interceptors)
-      (update ::http/interceptors conj (intc/interceptor (inject-svc svc)))))
+(defn make-connector
+  "Create a connector serving 'svc' on 'port'. The interceptors are those of
+  `conn/with-default-interceptors` without body-params, as no route reads a
+  body and a malformed one would otherwise be an error rather than a 404."
+  [svc port join?]
+  (-> (conn/default-connector-map port)
+      (assoc :join? join?)
+      (conn/with-interceptors [(tracing/request-tracing-interceptor)
+                               interceptors/log-request
+                               interceptors/not-found
+                               (ring-middlewares/content-type)
+                               route/query-params
+                               (secure-headers/secure-headers)])
+      (conn/with-routes routes)
+      (conn/with-interceptor (inject-svc svc))
+      (assoc :container-options {:http-configuration (make-http-configuration)})
+      (jetty/create-connector nil)))
 
 (defn start-server
   ([svc port] (start-server svc port true))
   ([svc port join?]
-   (http/start (http/create-server (make-service-map svc port join?)))))
+   (conn/start! (make-connector svc port join?))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; For interactive development
 (defonce server (atom nil))
 
 (defn start-dev [svc port]
-  (reset! server
-          (http/start (http/create-server (make-service-map svc port false)))))
+  (reset! server (start-server svc port false)))
 
 (defn stop-dev []
-  (http/stop @server))
+  (conn/stop! @server))
 
 (defn restart [svc port]
   (stop-dev)
@@ -177,9 +196,9 @@
 
 (comment
   (do
-    (require '[io.pedestal.test])
+    (require '[io.pedestal.connector.test])
     (defn test-request [verb url]
-      (io.pedestal.test/response-for (::http/service-fn @server) verb url))
+      (io.pedestal.connector.test/response-for @server verb url))
     (def ods (clods/open-index "/var/tmp/ods" "/var/tmp/nhspd")))
   (start-dev ods 8080)
   (restart ods 8080)

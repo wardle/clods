@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file.
 - Add `:rels` option to `related-org-codes` to choose the types of relationship followed, e.g. `["RE4" "RE6"]`; use `{:rels nil}` for the previous behaviour
 - Make finding child organisations by relationship type much faster
 - Upgrade dependencies, including `trud` 1.0.123, which no longer brings in a vulnerable version of Bouncy Castle
+- Upgrade the dependencies of the optional REST and FHIR R4 servers, including Pedestal 1.0, HAPI FHIR 9.0 and Jetty 12, to remove known vulnerabilities
+- The optional REST server now needs Java 17 or later, as the FHIR R4 server already did, and no longer lets `?_method=` override the request method
 
 ## [v2.0.237] - 2026-10-30
 
