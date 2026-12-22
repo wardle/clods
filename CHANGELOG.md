@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Breaking: `related-org-codes` now follows only 'is operated by' (RE6) relationships by default, rather than every type, so no longer includes independent organisations in the area of a health board
+- Add `:rels` option to `related-org-codes` to choose the types of relationship followed, e.g. `["RE4" "RE6"]`; use `{:rels nil}` for the previous behaviour
+- Make finding child organisations by relationship type much faster
 - Upgrade dependencies, including `trud` 1.0.123, which no longer brings in a vulnerable version of Bouncy Castle
 
 ## [v2.0.237] - 2026-10-30

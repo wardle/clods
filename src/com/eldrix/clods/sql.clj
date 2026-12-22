@@ -581,13 +581,15 @@
   ([org-code]
    ["with recursive children(org_code) as (select source_org_code from relationship where target_org_code=? union all select source_org_code from relationship, children where relationship.target_org_code=children.org_code) select org_code from children" org-code])
   ([org-code rel-type-ids]
+   ;; the unary + stops SQLite building an index on the relationship type for
+   ;; each query, which takes seconds; it then searches by target_org_code
    (sql/format {:with-recursive [[[:children {:columns [:org_code]}]
                                   {:union-all [{:select :source_org_code :from :relationship
                                                 :where  [:and [:= :target_org_code org-code]
-                                                         [:in :id rel-type-ids]]}
+                                                         [:in [:raw "+relationship.id"] rel-type-ids]]}
                                                {:select :source_org_code :from [:relationship :children]
                                                 :where  [:and [:= :relationship.target_org_code :children.org_code]
-                                                         [:in :id rel-type-ids]]}]}]]
+                                                         [:in [:raw "+relationship.id"] rel-type-ids]]}]}]]
                 :select         :org_code :from :children})))
 
 (defn all-child-org-codes

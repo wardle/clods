@@ -59,13 +59,25 @@
           :codeSystem  "2.16.840.1.113883.2.1.3.2.4.17.507"})))
 
 (deftest relations
-  (let [cav-7a4 (clods/related-org-codes *svc* "7A4")
-        cav-rwm (clods/related-org-codes *svc* "RWM")
+  (let [cav-7a4 (clods/related-org-codes *svc* "7A4" {:rels ["RE4" "RE6"]})
+        cav-rwm (clods/related-org-codes *svc* "RWM" {:rels ["RE4" "RE6"]})
         nearby (clods/search-org *svc* {:as :codes :roles "RO177" :from-location {:postcode "CF14 4XW" :range 5000}})]
     (is (empty? (remove cav-7a4 nearby))
         "All GP surgeries within 5km of 'CF14 4XW' should be related to parent organisation '7A4'.")
     (is (empty? (remove cav-rwm nearby))
         "All GP surgeries within 5km of 'CF14 4XW' should be related to parent organisation 'RWM'.")))
+
+(deftest relations-by-type
+  (let [operated (clods/related-org-codes *svc* "7A4")]
+    (is (operated "7A4"))
+    (is (operated "7A4BV") "University Hospital of Wales is operated by 7A4")
+    (is (operated "RWMBV") "University Hospital of Wales was operated by RWM, a predecessor of 7A4")
+    (is (not (operated "8WG85")) "Spire Cardiff is only in the geography of 7A4")
+    (is (not (operated "NT3W1")) "Spire Cardiff was operated by another organisation")
+    (doseq [rels ["RE6" ["RE6"] #{"RE6"}]]
+      (is (= operated (clods/related-org-codes *svc* "7A4" {:rels rels})))))
+  (doseq [rels ["RE5" nil]]
+    (is ((clods/related-org-codes *svc* "7A4" {:rels rels}) "8WG85"))))
 
 (deftest postcodes
   (let [{:strs [PCD2]} (clods/fetch-postcode *svc* "CF14 4XW")]

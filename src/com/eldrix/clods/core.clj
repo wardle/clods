@@ -401,16 +401,34 @@
   ((related-org-codes ods \"RWM\") \"7A3B7\")    ;; Princess of Wales Hospital
   => nil
   ```
+  By default, a child organisation is one 'operated by' (RE6) its parent. Use
+  `:rels` to follow other types of relationship. For example, to include those
+  'commissioned by' (RE4) the parent, such as many GP surgeries:
+  ```
+  (related-org-codes ods \"7A4\" {:rels [\"RE4\" \"RE6\"]})
+  ```
+
+  Parameters:
+  - ods          : ODS service
+  - org-code     : organisation code
+  - opts         :
+    |- :rels         : a string or collection of relationship types, default
+    |                  \"RE6\"; nil follows every type, including 'is located in
+    |                  the geography of' (RE5)
+    |- :primary-role : a string or collection of roles
+
   This is currently implemented by executing multiple SQL statements, but could
   be refactored to perform as a single SQL statement if required and shown to be
   quicker e.g. using [[search-org]]."
   ([^ODS ods org-code]
    (related-org-codes ods org-code {}))
-  ([^ODS ods org-code {:keys [primary-role]}]
+  ([^ODS ods org-code {:keys [primary-role rels] :or {rels "RE6"}}]
    (with-open [conn (jdbc/get-connection (.-ds ods))]
      (let [equiv (sql/equivalent-org-codes conn org-code)   ;; set of predecessors and successors
            result (into equiv
-                        (mapcat #(sql/all-child-org-codes conn %)) ;; all child organisations
+                        (mapcat #(if rels
+                                   (sql/all-child-org-codes conn % (if (string? rels) [rels] rels))
+                                   (sql/all-child-org-codes conn %))) ;; all child organisations
                         equiv)]
        (cond->> result
                 ;; filter by primary-role if specified
