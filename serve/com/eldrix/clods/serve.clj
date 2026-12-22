@@ -2,6 +2,7 @@
   "Provides a web service for organisational and geographic health and care data."
   (:gen-class)
   (:require [clojure.data.json :as json]
+            [clojure.string :as str]
             [clojure.tools.logging.readable :as log]
             [io.pedestal.connector :as conn]
             [io.pedestal.http.content-negotiation :as conneg]
@@ -23,6 +24,7 @@
    :headers headers})
 
 (def ok (partial response 200))
+(def bad-request (partial response 400))
 (def not-found (partial response 404))
 
 (def supported-types ["text/html" "application/edn" "application/json" "text/plain"])
@@ -93,6 +95,13 @@
 ;    |- :from-long     ; WGS84 longitude
 ;    |- :range          :range
 ;    |- :limit      : limit on number of search results.
+(defn search-criterion?
+  "Do the query parameters limit which organisations match? Without a criterion,
+  every organisation would be fetched, which takes minutes."
+  [{:keys [s n name address roles primary-role from-postcode from-lat from-long]}]
+  (boolean (or (some #(not (str/blank? %)) [s n name address roles primary-role from-postcode])
+               (not (or (str/blank? from-lat) (str/blank? from-long))))))
+
 (def search-org
   {:name
    ::search-org
@@ -110,11 +119,13 @@
                            (assoc :from-location {:postcode from-postcode})
 
                            (and from-lat from-long)
-                           (assoc :from-location {:lat from-lat :long from-long})
+                           (assoc :from-location {:lat (parse-double from-lat) :lon (parse-double from-long)})
 
                            range-int
                            (update-in [:from-location] assoc :range range-int))]
-       (assoc context :result (clods/search-org svc params'))))})
+       (if (search-criterion? params)
+         (assoc context :result (clods/search-org svc params'))
+         (assoc context :response (bad-request "A search needs at least one of: s, n, name, address, roles, primary-role, from-postcode, or from-lat with from-long.")))))})
 
 (def get-postcode
   {:name

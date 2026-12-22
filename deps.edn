@@ -27,7 +27,9 @@
                          "--middleware" "[cider.nrepl/cider-middleware]"]}
 
            :pathom-viz
-           {:extra-deps {com.wsscode/pathom-viz-connector {:mvn/version "2022.02.14"}}}
+           {:extra-deps {com.wsscode/pathom-viz-connector        {:mvn/version "2022.02.14"}
+                         ;; pathom-viz-connector brings 2.8.7, which has GHSA-h46c-h94j-95f3 and others
+                         com.fasterxml.jackson.core/jackson-core {:mvn/version "2.22.4"}}}
 
            :install
            {:extra-deps {org.clojure/tools.cli          {:mvn/version "1.4.256"}
@@ -72,6 +74,10 @@
                           ca.uhn.hapi.fhir/hapi-fhir-server        {:mvn/version "9.0.1"}
                           ca.uhn.hapi.fhir/hapi-fhir-structures-r4 {:mvn/version "9.0.1"}
                           org.clojure/tools.cli                    {:mvn/version "1.4.256"}
+                          ;; hapi-fhir 9.0.1 brings 1.62.0, which has GHSA-ccrj-gw8r-854m
+                          io.opentelemetry/opentelemetry-api       {:mvn/version "1.69.1"}
+                          ;; pathom3 brings 2.8.7, which has GHSA-h46c-h94j-95f3 and others
+                          com.fasterxml.jackson.core/jackson-core  {:mvn/version "2.22.4"}
                           com.wsscode/pathom3                      {:mvn/version "2025.01.16-alpha"}}}
 
            :test
@@ -79,8 +85,20 @@
             :extra-deps  {ch.qos.logback/logback-classic {:mvn/version "1.6.10"}
                           com.cognitect/test-runner      {:git/url "https://github.com/cognitect-labs/test-runner.git"
                                                           :sha     "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}
+                          ;; pathom3 brings 2.8.7, which has GHSA-h46c-h94j-95f3 and others
+                          com.fasterxml.jackson.core/jackson-core {:mvn/version "2.22.4"}
                           com.wsscode/pathom3            {:mvn/version "2025.01.16-alpha"}}
             :main-opts   ["-m" "cognitect.test-runner"]}
+
+           ;; run with clj -M:serve:test:test-serve, after clj -M:test has created the indexes
+           :test-serve
+           {:extra-paths ["test_serve"]
+            :main-opts   ["-m" "cognitect.test-runner" "-d" "test_serve"]}
+
+           ;; run with clj -M:fhir-r4:test:test-fhir-r4, after clj -M:test has created the indexes
+           :test-fhir-r4
+           {:extra-paths ["test_fhir_r4"]
+            :main-opts   ["-m" "cognitect.test-runner" "-d" "test_fhir_r4"]}
 
            :bench
            {:extra-paths ["test/src"]

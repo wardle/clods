@@ -42,3 +42,9 @@ jobs:
 
     - name: Run tests
       run: clojure -M:test
+
+    - name: Test the REST server
+      run: clojure -M:serve:test:test-serve
+
+    - name: Test the FHIR R4 server
+      run: clojure -M:fhir-r4:test:test-fhir-r4

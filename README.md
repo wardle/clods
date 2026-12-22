@@ -178,6 +178,11 @@ $ curl -H "Accept: application/json" 'localhost:8080/ods/v1/search?roles=RO177&f
 
 The results will be sorted by distance.
 
+You can use `from-lat` and `from-long` (WGS84) instead of `from-postcode`.
+
+A search needs at least one of `s`, `n`, `name`, `address`, `roles`,
+`primary-role`, `from-postcode`, or `from-lat` with `from-long`.
+
 Each result is annotated with WGS84 latitude and longitude, to make it easier
 for onward geographical processing/plotting.
 
