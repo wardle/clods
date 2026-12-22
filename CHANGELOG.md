@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [v2.0.242] - 2026-12-22
+## [v2.0.243] - 2026-12-22
 
 - Breaking: `related-org-codes` now follows only 'is operated by' (RE6) relationships by default, rather than every type, so no longer includes independent organisations in the area of a health board
 - Add `:rels` option to `related-org-codes` to choose the types of relationship followed, e.g. `["RE4" "RE6"]`; use `{:rels nil}` for the previous behaviour

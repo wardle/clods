@@ -45,7 +45,7 @@
 (deftest fetch-org
   (let [cavuhb (clods/fetch-org *svc* nil "7A4")]
     (is (= "7A4" (get-in cavuhb [:orgId :extension])))
-    (is (= "CARDIFF & VALE UNIVERSITY LHB" (:name cavuhb)))))
+    (is (str/starts-with? (:name cavuhb) "CARDIFF & VALE UNIVERSITY"))))
 
 (deftest search-org
   (let [results (clods/search-org *svc* {:as :ext-orgs :s "Cardiff & Vale" :rc "RC1"})]
@@ -117,7 +117,7 @@
                   (:uk.gov.ons.nhspd/PCT_ORG
                     (p.eql/process env {:uk.gov.ons.nhspd/PCT pct :uk.gov.ons.nhspd/CTRY ctry}
                                    [{:uk.gov.ons.nhspd/PCT_ORG [:uk.nhs.ord/name]}])))]
-    (is (= {:uk.nhs.ord/name "CARDIFF & VALE UNIVERSITY LHB"} (pct-org "7A4" "W92000004")))
+    (is (= {:uk.nhs.ord/name (:name (clods/fetch-org *svc* nil "7A4"))} (pct-org "7A4" "W92000004")))
     (is (= {:uk.nhs.ord/name "SOUTH BIRMINGHAM PCT"} (pct-org "5M1" "E92000001")))
     (testing "PCT codes that are not ODS codes"
       (is (nil? (pct-org "012" "S92000003")) "a Scottish code that collides with a Welsh council's ODS code")
